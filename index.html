@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>🧩 AR Jigsaw วิทยาศาสตร์ สกร.กันตัง - Rank by Time Edition</title>
-    <!-- Tailwind CSS & Google Fonts -->
+    <!-- Tailwind CSS & Google Fonts (K2D) -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=K2D:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     
     <!-- MediaPipe & Three.js Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -16,100 +16,115 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     
     <style>
-        body { font-family: 'Mitr', sans-serif; }
+        body { font-family: 'K2D', sans-serif; }
         #webcam { transform: scaleX(-1); will-change: transform; opacity: 0.4; }
-        .blur-bg { backdrop-filter: blur(12px); }
+        .blur-bg { backdrop-filter: blur(14px); }
         .image-card { transition: all 0.3s ease; }
         .image-card.selected { border-color: #06b6d4; box-shadow: 0 0 20px rgba(6,182,212,0.6); transform: scale(1.05); }
+
+        /* 🌌 ฉากหลังกาแล็กซี / Deep Space สำหรับหน้าเมนู Overlay 🌌 */
+        .bg-galaxy {
+            background-image: linear-gradient(to bottom, rgba(2, 6, 23, 0.75), rgba(15, 23, 42, 0.85)), url('https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1600&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* ป้องกันสระภาษาไทยโดนตัดขอบ */
+        .th-text-fix {
+            line-height: 1.4 !important;
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+        }
     </style>
 </head>
 <body class="bg-slate-950 m-0 p-0 overflow-hidden select-none touch-none w-screen h-screen text-white">
 
-    <!-- 1. หน้าต่างกรอกชื่อเข้าเล่นเกม -->
-    <div id="screen-login" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 blur-bg p-4 transition-all duration-500">
-        <div class="bg-slate-900 border-4 border-cyan-500/30 p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center">
+    <!-- 1. หน้าต่างกรอกชื่อเข้าเล่นเกม (ฉากหลังภาพกาแล็กซี) -->
+    <div id="screen-login" class="fixed inset-0 z-50 flex items-center justify-center bg-galaxy blur-bg p-4 transition-all duration-500">
+        <div class="bg-slate-900/90 border-4 border-cyan-500/40 p-8 rounded-3xl shadow-[0_0_50px_rgba(6,182,212,0.3)] max-w-sm w-full text-center backdrop-blur-md">
             <div class="text-5xl mb-4 animate-bounce">🧩👨‍✈️</div>
-            <h2 class="text-2xl font-bold text-cyan-400 mb-2">ลงทะเบียนผู้เล่น กับ สกร.ระดับอำเภอกันตัง</h2>
-            <p class="text-xs text-slate-400 mb-6">กรอกชื่อเพื่อประกาศความไวในการต่อจิ๊กซอว์วิทยาศาสตร์ 3x3</p>
+            <h2 class="text-2xl font-bold text-cyan-400 mb-2 th-text-fix">ลงทะเบียนผู้เล่น กับ สกร.ระดับอำเภอกันตัง</h2>
+            <p class="text-xs text-slate-300 mb-6 th-text-fix">กรอกชื่อเพื่อประกาศความไวในการต่อจิ๊กซอว์วิทยาศาสตร์ 3x3</p>
             <div class="mb-5">
                 <input type="text" id="player-name" placeholder="ชื่อของคุณ" 
-                       class="w-full bg-slate-800 border-2 border-slate-700 rounded-2xl px-4 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all text-center font-medium">
+                       class="w-full bg-slate-800/90 border-2 border-slate-700 rounded-2xl px-4 py-3 text-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all text-center font-medium">
             </div>
-            <button id="btn-submit-name" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-black py-3.5 px-4 rounded-xl text-sm shadow-md cursor-pointer transform active:scale-95 transition-all">
+            <button id="btn-submit-name" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-black py-3.5 px-4 rounded-xl text-base shadow-md cursor-pointer transform active:scale-95 transition-all th-text-fix">
                 🧩 ยืนยันชื่อเข้าเล่น
             </button>
         </div>
     </div>
 
-    <!-- 2. หน้าต่างเมนูเลือกภาพภารกิจ 1 ใน 5 ภาพ (Gallery Selection) -->
-    <div id="screen-gallery" class="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/95 blur-bg p-6 hidden opacity-0 transition-all duration-500">
-        <div class="bg-slate-900 border-4 border-cyan-500/20 p-6 rounded-3xl shadow-2xl max-w-4xl w-full text-center">
-            <h2 class="text-2xl font-bold text-cyan-400 mb-1">🖼️ เลือกภาพวิทยาศาสตร์ กับ สกร.ระดับอำเภอกันตัง</h2>
-            <p class="text-xs text-slate-400 mb-6">โปรดเลือกภาพวิทยาศาสตร์ 1 ภาพ เพื่อนำไปแยกชิ้นส่วนจิ๊กซอว์</p>
+    <!-- 2. หน้าต่างเมนูเลือกภาพภารกิจ 1 ใน 5 ภาพ (ฉากหลังภาพกาแล็กซี) -->
+    <div id="screen-gallery" class="fixed inset-0 z-45 flex items-center justify-center bg-galaxy blur-bg p-6 hidden opacity-0 transition-all duration-500">
+        <div class="bg-slate-900/90 border-4 border-cyan-500/30 p-6 rounded-3xl shadow-2xl max-w-4xl w-full text-center backdrop-blur-md">
+            <h2 class="text-2xl font-bold text-cyan-400 mb-1 th-text-fix">🖼️ เลือกภาพวิทยาศาสตร์ กับ สกร.ระดับอำเภอกันตัง</h2>
+            <p class="text-xs text-slate-300 mb-6 th-text-fix">โปรดเลือกภาพวิทยาศาสตร์ 1 ภาพ เพื่อนำไปแยกชิ้นส่วนจิ๊กซอว์</p>
             
             <div id="gallery-container" class="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
                 <!-- ข้อมูลรูปภาพจะถูก Generate สดด้วย JavaScript -->
             </div>
 
-            <button id="btn-confirm-image" class="w-full sm:w-64 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black py-3.5 px-6 rounded-2xl text-base shadow-lg cursor-pointer transform active:scale-95 transition-all">
+            <button id="btn-confirm-image" class="w-full sm:w-64 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black py-3.5 px-6 rounded-2xl text-base shadow-lg cursor-pointer transform active:scale-95 transition-all th-text-fix">
                 ➡️ ไปที่หน้ากติกาเกม
             </button>
         </div>
     </div>
 
-    <!-- 3. หน้าต้อนรับสรุปกติกาเกม -->
-    <div id="screen-welcome" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-6 bg-slate-900/95 text-center hidden opacity-0 transition-all duration-500">
-        <div class="bg-slate-900 border-4 border-cyan-500/40 p-8 rounded-3xl shadow-[0_0_40px_rgba(6,182,212,0.3)] max-w-xl w-full">
+    <!-- 3. หน้าต้อนรับสรุปกติกาเกม (ฉากหลังภาพกาแล็กซี) -->
+    <div id="screen-welcome" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-6 bg-galaxy blur-bg text-center hidden opacity-0 transition-all duration-500">
+        <div class="bg-slate-900/90 border-4 border-cyan-500/40 p-8 rounded-3xl shadow-[0_0_50px_rgba(6,182,212,0.3)] max-w-xl w-full backdrop-blur-md">
             <div class="text-6xl mb-4">🧩✨</div>
-            <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 mb-3 tracking-wide drop-shadow-md">
+            <h1 class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 mb-4 tracking-wide drop-shadow-md py-2 px-1 leading-normal">
                 เกมต่อภาพวิทยาศาสตร์ by สกร.ระดับอำเภอกันตัง
             </h1>
-            <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+            <p class="text-base text-slate-300 mb-6 leading-relaxed th-text-fix">
                 👉 ชูนิ้วชี้เพื่อจับจิ๊กซอว์ลากวางลงช่องตาราง<br>
                 ✊ <span class="text-yellow-400 font-bold animate-pulse">"กำมือ" เพื่อปล่อยวางชิ้นส่วน</span> ล็อกลงช่องตารางทันที!
             </p>
             
-            <div class="bg-slate-950/60 rounded-xl p-4 text-left text-xs space-y-2 mb-6 border border-slate-800 text-slate-300">
-                <div class="font-bold text-sm text-center text-cyan-400 border-b border-slate-800 pb-1 mb-1">📝 กติกาความสนุก 3x3 (9 ชิ้น)</div>
-                <div class="flex justify-between"><span>✊ การวางภาพ</span> <span class="text-yellow-400 font-bold">กำมือเมื่อได้ช่องตารางที่ต้องการ</span></div>
-                <div class="flex justify-between"><span>⏱️ ระบบบันทึกสถิติ</span> <span class="text-emerald-400 font-bold">จับเวลาลงตาราง Google Sheets</span></div>
+            <div class="bg-slate-950/70 rounded-xl p-4 text-left text-sm space-y-2 mb-6 border border-slate-800 text-slate-300">
+                <div class="font-bold text-base text-center text-cyan-400 border-b border-slate-800 pb-2 mb-1 th-text-fix">📝 กติกาความสนุก 3x3 (9 ชิ้น)</div>
+                <div class="flex justify-between th-text-fix"><span>✊ การวางภาพ</span> <span class="text-yellow-400 font-bold">กำมือเมื่อได้ช่องตารางที่ต้องการ</span></div>
+                <div class="flex justify-between th-text-fix"><span>⏱️ ระบบบันทึกสถิติ</span> <span class="text-emerald-400 font-bold">จับเวลาลงตาราง Google Sheets</span></div>
             </div>
 
-            <button id="btn-play" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-black py-4 px-6 rounded-2xl text-lg shadow-lg cursor-pointer transform hover:scale-105 active:scale-95 transition-all">
+            <button id="btn-play" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-black py-4 px-6 rounded-2xl text-xl shadow-lg cursor-pointer transform hover:scale-105 active:scale-95 transition-all th-text-fix">
                 🎮 เริ่มประกอบจิ๊กซอว์!
             </button>
         </div>
     </div>
 
-    <!-- 4. หน้าสรุปเวลาชนะภารกิจ -->
-    <div id="screen-result" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-xl p-6 hidden opacity-0 transition-all duration-500">
-        <div class="bg-slate-900 border-4 border-yellow-500/30 p-8 rounded-3xl shadow-2xl max-w-md w-full text-center">
-            <h2 class="text-3xl font-black text-yellow-400 mb-1">🎉 สำเร็จ!กับ สกร.ระดับอำเภอกันตัง</h2>
-            <p class="text-xs text-slate-400 mb-6">ประกอบภาพวิทยาศาสตร์เรียบร้อย</p>
+    <!-- 4. หน้าสรุปเวลาชนะภารกิจ (ฉากหลังภาพกาแล็กซี) -->
+    <div id="screen-result" class="fixed inset-0 z-50 flex items-center justify-center bg-galaxy blur-bg p-6 hidden opacity-0 transition-all duration-500">
+        <div class="bg-slate-900/95 border-4 border-yellow-500/40 p-8 rounded-3xl shadow-2xl max-w-md w-full text-center backdrop-blur-md">
+            <h2 class="text-3xl font-black text-yellow-400 mb-1 th-text-fix">🎉 สำเร็จ!กับ สกร.ระดับอำเภอกันตัง</h2>
+            <p class="text-sm text-slate-400 mb-6 th-text-fix">ประกอบภาพวิทยาศาสตร์เรียบร้อย</p>
             
             <div class="relative w-32 h-32 mx-auto mb-6 flex items-center justify-center bg-slate-950 rounded-full border border-slate-800 shadow-inner">
                 <div id="medal-emoji" class="text-6xl drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]">🏆</div>
             </div>
 
-            <div class="space-y-3 mb-6 bg-slate-950/50 p-4 rounded-xl border border-slate-800/80">
+            <div class="space-y-3 mb-6 bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
                 <div>
-                    <div class="text-xs text-slate-400">ชื่อนักต่อจิ๊กซอว์</div>
-                    <div id="final-name" class="text-base font-bold text-cyan-400 mt-0.5">-</div>
+                    <div class="text-xs text-slate-400 th-text-fix">ชื่อนักต่อจิ๊กซอว์</div>
+                    <div id="final-name" class="text-lg font-bold text-cyan-400 mt-0.5 th-text-fix">-</div>
                 </div>
                 <div class="border-t border-slate-800 pt-2">
-                    <div class="text-xs text-slate-400">เวลาที่ใช้ไปทั้งหมด</div>
+                    <div class="text-xs text-slate-400 th-text-fix">เวลาที่ใช้ไปทั้งหมด</div>
                     <div id="final-time" class="text-3xl font-black text-white font-mono">0 วินาที</div>
                 </div>
                 <div class="border-t border-slate-800 pt-2 px-2">
-                    <div class="text-xs text-slate-400">ระดับความสามารถของคุณ</div>
-                    <div id="final-rank" class="text-sm font-bold text-emerald-400 mt-1 leading-relaxed">กำลังประมวลผล...</div>
+                    <div class="text-xs text-slate-400 th-text-fix">ระดับความสามารถของคุณ</div>
+                    <div id="final-rank" class="text-base font-bold text-emerald-400 mt-1 leading-relaxed py-1">-</div>
                 </div>
             </div>
 
-            <button id="btn-send-data" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs mb-3 transition-all cursor-pointer">
+            <button id="btn-send-data" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-sm mb-3 transition-all cursor-pointer th-text-fix">
                 📤 ส่งเวลาบันทึกลง Google Sheets
             </button>
-            <button id="btn-restart" class="w-full bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 font-black py-2.5 px-4 rounded-xl text-xs cursor-pointer transition-all">
+            <button id="btn-restart" class="w-full bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 font-black py-3 px-4 rounded-xl text-sm cursor-pointer transition-all th-text-fix">
                 🔄 กลับไปเลือกภาพใหม่
             </button>
         </div>
@@ -118,12 +133,12 @@
     <!-- 5. ส่วนระบบ HUD หน้าจอเกม -->
     <div id="game-hud" class="absolute top-4 left-4 right-4 z-40 flex justify-between items-start pointer-events-none hidden">
         <div class="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 shadow-2xl min-w-[140px] text-center">
-            <div id="ui-pilot-name" class="text-[10px] text-cyan-400 font-bold mb-1 truncate max-w-[120px]">👤 ผู้เล่น: -</div>
-            <div class="text-[10px] text-slate-400 font-medium">⏱️ เวลาที่ใช้ (วินาที)</div>
+            <div id="ui-pilot-name" class="text-sm text-cyan-400 font-bold mb-0.5 truncate max-w-[140px] th-text-fix">👤 ผู้เล่น: -</div>
+            <div class="text-xs text-slate-400 font-medium th-text-fix">⏱️ เวลาที่ใช้ (วินาที)</div>
             <div id="ui-timer" class="text-3xl font-black text-emerald-400 font-mono">0</div>
         </div>
         <div class="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 shadow-2xl min-w-[140px] text-center">
-            <div class="text-[10px] text-slate-400 font-medium">🧩 ล็อกถูกตำแหน่งแล้ว</div>
+            <div class="text-xs text-slate-400 font-medium th-text-fix">🧩 ล็อกถูกตำแหน่งแล้ว</div>
             <div id="ui-progress" class="text-3xl font-black text-cyan-400 font-mono">0 / 9</div>
         </div>
     </div>
@@ -200,11 +215,11 @@
             container.innerHTML = "";
             IMAGES_GALLERY.forEach((img, index) => {
                 const card = document.createElement('div');
-                card.className = `image-card bg-slate-800 border-4 border-slate-700 rounded-xl p-2 cursor-pointer ${index === 0 ? 'selected' : ''}`;
+                card.className = `image-card bg-slate-800/90 border-4 border-slate-700 rounded-xl p-2 cursor-pointer ${index === 0 ? 'selected' : ''}`;
                 card.dataset.url = img.url;
                 card.innerHTML = `
                     <img src="${img.url}" class="w-full h-24 object-cover rounded-lg mb-1" alt="${img.title}">
-                    <span class="text-xs font-semibold block text-slate-300">${img.title}</span>
+                    <span class="text-xs font-semibold block text-slate-300 th-text-fix">${img.title}</span>
                 `;
                 card.addEventListener('click', () => {
                     document.querySelectorAll('.image-card').forEach(c => c.classList.remove('selected'));
@@ -226,7 +241,7 @@
             setTimeout(() => {
                 document.getElementById('screen-login').classList.add('hidden');
                 const galleryScreen = document.getElementById('screen-gallery');
-                galleryScreen.classList.remove('hidden');
+                galleryScreen.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
                 setTimeout(() => { galleryScreen.classList.add('opacity-100'); }, 50);
             }, 500);
         });
@@ -235,7 +250,7 @@
             document.getElementById('screen-gallery').classList.remove('opacity-100');
             document.getElementById('screen-gallery').classList.add('hidden');
             const welcomeScreen = document.getElementById('screen-welcome');
-            welcomeScreen.classList.remove('hidden');
+            welcomeScreen.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
             setTimeout(() => { welcomeScreen.classList.add('opacity-100'); }, 50);
         });
 
@@ -300,6 +315,8 @@
             document.getElementById('ui-timer').innerText = timeElapsed;
             document.getElementById('game-hud').classList.remove('hidden');
             createJigsawBoard();
+            
+            clearInterval(gameTimerInterval);
             gameTimerInterval = setInterval(() => {
                 timeElapsed++;
                 document.getElementById('ui-timer').innerText = timeElapsed;
@@ -345,13 +362,11 @@
             selectedPiece = null;
         }
 
-        // 🛠️ ปรับปรุงระบบสรุปผลตามเงื่อนไขเวลาที่กำหนด 🛠️
         function endGame() {
             gameActive = false;
             clearInterval(gameTimerInterval);
             document.getElementById('game-hud').classList.add('hidden');
             
-            // ประมวลผลเกณฑ์เวลาและระดับ
             let rankText = "";
             let medalEmoji = "🏆";
             
@@ -424,11 +439,26 @@
         hands.onResults(onHandResults);
 
         const videoElement = document.getElementById('webcam');
-        const cameraUtils = new Camera(videoElement, {
-            onFrame: async () => { await hands.send({ image: videoElement }); },
-            width: 640, height: 480
-        });
-        cameraUtils.start();
+        async function setupCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }
+                });
+                videoElement.srcObject = stream;
+                videoElement.onloadedmetadata = () => { videoElement.play(); requestAnimationFrame(processVideoFrame); };
+            } catch (err) {
+                try {
+                    const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    videoElement.srcObject = fallbackStream; videoElement.play(); requestAnimationFrame(processVideoFrame);
+                } catch (fallbackErr) { console.error("ไม่พบกล้อง:", fallbackErr); }
+            }
+        }
+
+        async function processVideoFrame() {
+            if (videoElement.readyState >= 2) await hands.send({ image: videoElement });
+            requestAnimationFrame(processVideoFrame);
+        }
+        setupCamera();
 
         document.getElementById('btn-send-data').addEventListener('click', () => {
             const btn = document.getElementById('btn-send-data');
@@ -439,22 +469,33 @@
                 body: JSON.stringify({ name: pName, score: timeElapsed, status: "สำเร็จภารกิจจิ๊กซอว์ 3x3 จัดอันดับตามเวลา" })
             }).then(() => {
                 btn.innerText = "📤 ส่งสถิติความไวสำเร็จ!";
-                btn.className = "w-full bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs mb-3";
+                btn.className = "w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl text-sm mb-3 th-text-fix";
             }).catch(() => { alert("ระลอกฐานข้อมูลขัดข้อง"); btn.disabled = false; });
         });
 
         document.getElementById('btn-play').addEventListener('click', () => {
-            document.getElementById('screen-welcome').classList.add('opacity-0', 'pointer-events-none');
-            setTimeout(() => { document.getElementById('screen-welcome').classList.add('hidden'); }, 500);
-            startGame();
+            const welcomeScreen = document.getElementById('screen-welcome');
+            welcomeScreen.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => { 
+                welcomeScreen.classList.add('hidden'); 
+                startGame();
+            }, 500);
         });
 
         document.getElementById('btn-restart').addEventListener('click', () => {
-            document.getElementById('screen-result').classList.remove('opacity-100');
-            document.getElementById('screen-result').classList.add('hidden');
+            const resScreen = document.getElementById('screen-result');
+            resScreen.classList.remove('opacity-100');
+            resScreen.classList.add('hidden');
+            
+            // รีเซ็ตปุ่มบันทึก Google Sheets
+            const sendBtn = document.getElementById('btn-send-data');
+            sendBtn.innerText = "📤 ส่งเวลาบันทึกลง Google Sheets";
+            sendBtn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl text-sm mb-3 transition-all cursor-pointer th-text-fix";
+            sendBtn.disabled = false;
+
             buildGalleryUI();
             const galleryScreen = document.getElementById('screen-gallery');
-            galleryScreen.classList.remove('hidden');
+            galleryScreen.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
             setTimeout(() => { galleryScreen.classList.add('opacity-100'); }, 50);
         });
 
